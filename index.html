@@ -1,0 +1,2291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PremierBet - Admin Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+    <!-- Chart.js for analytics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <!-- Socket.IO for live updates -->
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <style>
+        /* ============================================================
+           ROOT VARIABLES
+           ============================================================ */
+        :root {
+            --bg-primary: #0a0e17;
+            --bg-secondary: #111827;
+            --bg-card: rgba(255, 255, 255, 0.05);
+            --bg-card-hover: rgba(255, 255, 255, 0.08);
+            --bg-glass: rgba(255, 255, 255, 0.04);
+            --border-glass: rgba(255, 255, 255, 0.08);
+            --text-primary: #ffffff;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent-primary: #8b5cf6;
+            --accent-secondary: #6d28d9;
+            --accent-glow: rgba(139, 92, 246, 0.3);
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --info: #3b82f6;
+            --gradient-main: linear-gradient(135deg, #8b5cf6, #6d28d9, #4c1d95);
+            --gradient-glow: linear-gradient(135deg, rgba(139, 92, 246, 0.4), rgba(109, 40, 217, 0.1));
+            --shadow-lg: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
+            --shadow-glow: 0 0 40px rgba(139, 92, 246, 0.15);
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 20px;
+            --radius-xl: 28px;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            --sidebar-width: 260px;
+        }
+
+        /* ============================================================
+           RESET & BASE
+           ============================================================ */
+        *,
+        *::before,
+        *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+            display: flex;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--bg-secondary);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--accent-primary);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--accent-secondary);
+        }
+
+        /* ============================================================
+           UTILITY
+           ============================================================ */
+        .container {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        .glass {
+            background: var(--bg-glass);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border-glass);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 24px;
+            border: none;
+            border-radius: var(--radius-md);
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: var(--transition);
+            text-decoration: none;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-primary {
+            background: var(--gradient-main);
+            color: white;
+            box-shadow: 0 4px 20px var(--accent-glow);
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px var(--accent-glow);
+        }
+
+        .btn-outline {
+            background: transparent;
+            color: white;
+            border: 1px solid var(--border-glass);
+        }
+        .btn-outline:hover {
+            background: var(--bg-card);
+            border-color: var(--accent-primary);
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+        .btn-success:hover {
+            background: #059669;
+            transform: translateY(-2px);
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+        .btn-danger:hover {
+            background: #dc2626;
+            transform: translateY(-2px);
+        }
+
+        .btn-warning {
+            background: var(--warning);
+            color: #1a1a2e;
+        }
+        .btn-warning:hover {
+            background: #d97706;
+            transform: translateY(-2px);
+        }
+
+        .btn-sm {
+            padding: 6px 14px;
+            font-size: 12px;
+        }
+        .btn-lg {
+            padding: 14px 36px;
+            font-size: 16px;
+        }
+        .btn-icon {
+            width: 40px;
+            height: 40px;
+            padding: 0;
+            border-radius: 50%;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .badge-live {
+            background: var(--danger);
+            color: white;
+            animation: pulse-dot 1.5s ease-in-out infinite;
+        }
+        .badge-upcoming {
+            background: var(--info);
+            color: white;
+        }
+        .badge-success {
+            background: var(--success);
+            color: white;
+        }
+        .badge-warning {
+            background: var(--warning);
+            color: #1a1a2e;
+        }
+        .badge-vip {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: #1a1a2e;
+        }
+        .badge-pending {
+            background: var(--warning);
+            color: #1a1a2e;
+        }
+        .badge-approved {
+            background: var(--success);
+            color: white;
+        }
+        .badge-rejected {
+            background: var(--danger);
+            color: white;
+        }
+
+        /* ============================================================
+           ANIMATIONS
+           ============================================================ */
+        @keyframes pulse-dot {
+            0%,
+            100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.4;
+            }
+        }
+
+        @keyframes float {
+            0%,
+            100% {
+                transform: translateY(0px);
+            }
+            50% {
+                transform: translateY(-10px);
+            }
+        }
+
+        @keyframes shimmer {
+            0% {
+                background-position: -200% 0;
+            }
+            100% {
+                background-position: 200% 0;
+            }
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .animate-float {
+            animation: float 4s ease-in-out infinite;
+        }
+
+        .animate-slide-up {
+            animation: slideUp 0.6s ease-out forwards;
+        }
+
+        .animate-slide-in {
+            animation: slideIn 0.4s ease-out forwards;
+        }
+
+        /* ============================================================
+           SIDEBAR
+           ============================================================ */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            width: var(--sidebar-width);
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border-glass);
+            padding: 20px 16px;
+            overflow-y: auto;
+            z-index: 1000;
+            transition: var(--transition);
+        }
+
+        .sidebar-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 20px;
+            font-weight: 800;
+            padding: 0 8px 24px;
+            border-bottom: 1px solid var(--border-glass);
+            margin-bottom: 20px;
+        }
+        .sidebar-brand .logo-icon {
+            width: 36px;
+            height: 36px;
+            background: var(--gradient-main);
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+
+        .sidebar .admin-info {
+            padding: 12px;
+            background: var(--bg-card);
+            border-radius: var(--radius-md);
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .sidebar .admin-info .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--gradient-main);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+        .sidebar .admin-info .details .name {
+            font-weight: 600;
+            font-size: 14px;
+        }
+        .sidebar .admin-info .details .role {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .sidebar-nav {
+            list-style: none;
+        }
+        .sidebar-nav li {
+            margin-bottom: 4px;
+        }
+        .sidebar-nav li a {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 14px;
+            border-radius: var(--radius-sm);
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            transition: var(--transition);
+        }
+        .sidebar-nav li a:hover {
+            background: var(--bg-card);
+            color: white;
+        }
+        .sidebar-nav li a.active {
+            background: var(--gradient-main);
+            color: white;
+            box-shadow: 0 4px 20px var(--accent-glow);
+        }
+        .sidebar-nav li a i {
+            width: 20px;
+            text-align: center;
+            font-size: 16px;
+        }
+        .sidebar-nav li a .badge {
+            margin-left: auto;
+            font-size: 10px;
+        }
+
+        .sidebar-divider {
+            height: 1px;
+            background: var(--border-glass);
+            margin: 16px 0;
+        }
+
+        /* ============================================================
+           MAIN CONTENT
+           ============================================================ */
+        .main-content {
+            margin-left: var(--sidebar-width);
+            flex: 1;
+            padding: 20px 24px 40px;
+            min-height: 100vh;
+        }
+
+        /* ============================================================
+           TOP BAR
+           ============================================================ */
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 0 24px;
+            border-bottom: 1px solid var(--border-glass);
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .topbar .page-title h1 {
+            font-size: 24px;
+            font-weight: 700;
+        }
+        .topbar .page-title p {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .topbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .topbar-actions .notification-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 1px solid var(--border-glass);
+            background: transparent;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: var(--transition);
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .topbar-actions .notification-btn:hover {
+            background: var(--bg-card);
+            color: white;
+        }
+        .topbar-actions .notification-btn .dot {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            width: 8px;
+            height: 8px;
+            background: var(--danger);
+            border-radius: 50%;
+            animation: pulse-dot 1s ease-in-out infinite;
+        }
+
+        .topbar-actions .live-status {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 16px;
+            background: rgba(239, 68, 68, 0.15);
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--danger);
+        }
+        .topbar-actions .live-status .dot {
+            width: 6px;
+            height: 6px;
+            background: var(--danger);
+            border-radius: 50%;
+            animation: pulse-dot 1s ease-in-out infinite;
+        }
+
+        /* ============================================================
+           STATS CARDS
+           ============================================================ */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--radius-md);
+            padding: 20px;
+            transition: var(--transition);
+        }
+        .stat-card:hover {
+            background: var(--bg-card-hover);
+            transform: translateY(-2px);
+        }
+        .stat-card .stat-label {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+        }
+        .stat-card .stat-value {
+            font-size: 28px;
+            font-weight: 700;
+        }
+        .stat-card .stat-change {
+            font-size: 12px;
+            font-weight: 600;
+            margin-top: 4px;
+        }
+        .stat-card .stat-change.positive {
+            color: var(--success);
+        }
+        .stat-card .stat-change.negative {
+            color: var(--danger);
+        }
+        .stat-card .stat-icon {
+            float: right;
+            font-size: 28px;
+            color: var(--accent-primary);
+            opacity: 0.6;
+        }
+
+        /* ============================================================
+           TABLES
+           ============================================================ */
+        .table-container {
+            background: var(--bg-card);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--radius-md);
+            overflow: hidden;
+            margin-bottom: 24px;
+        }
+
+        .table-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border-glass);
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .table-header h3 {
+            font-size: 16px;
+            font-weight: 600;
+        }
+        .table-header .search-box {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            background: var(--bg-glass);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--radius-sm);
+        }
+        .table-header .search-box input {
+            background: transparent;
+            border: none;
+            color: white;
+            padding: 4px 0;
+            outline: none;
+            font-size: 13px;
+            width: 180px;
+        }
+        .table-header .search-box input::placeholder {
+            color: var(--text-muted);
+        }
+        .table-header .search-box i {
+            color: var(--text-muted);
+        }
+
+        .table-responsive {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        table thead {
+            background: var(--bg-glass);
+        }
+        table th {
+            padding: 12px 16px;
+            text-align: left;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border-glass);
+        }
+        table td {
+            padding: 12px 16px;
+            font-size: 13px;
+            border-bottom: 1px solid var(--border-glass);
+            color: var(--text-secondary);
+        }
+        table tr:hover td {
+            background: var(--bg-glass);
+        }
+        table td .user-cell {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        table td .user-cell .avatar-sm {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: var(--gradient-main);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+        table td .actions-cell {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .status-indicator .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+        }
+        .status-indicator .dot.online {
+            background: var(--success);
+        }
+        .status-indicator .dot.offline {
+            background: var(--text-muted);
+        }
+        .status-indicator .dot.pending {
+            background: var(--warning);
+        }
+        .status-indicator .dot.live {
+            background: var(--danger);
+            animation: pulse-dot 1s ease-in-out infinite;
+        }
+
+        /* ============================================================
+           TABS
+           ============================================================ */
+        .tabs {
+            display: flex;
+            gap: 4px;
+            background: var(--bg-glass);
+            border-radius: var(--radius-sm);
+            padding: 4px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .tabs .tab-btn {
+            padding: 8px 20px;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            font-family: 'Inter', sans-serif;
+            font-weight: 500;
+            font-size: 13px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .tabs .tab-btn:hover {
+            color: white;
+        }
+        .tabs .tab-btn.active {
+            background: var(--accent-primary);
+            color: white;
+            box-shadow: 0 4px 20px var(--accent-glow);
+        }
+
+        /* ============================================================
+           MODAL
+           ============================================================ */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(8px);
+            z-index: 2000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--radius-lg);
+            max-width: 600px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 32px;
+            animation: slideUp 0.4s ease-out;
+        }
+        .modal .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .modal .modal-header h2 {
+            font-size: 22px;
+            font-weight: 700;
+        }
+        .modal .modal-header .close-btn {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 24px;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .modal .modal-header .close-btn:hover {
+            color: white;
+        }
+
+        .modal .form-group {
+            margin-bottom: 16px;
+        }
+        .modal .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+        }
+        .modal .form-group input,
+        .modal .form-group select,
+        .modal .form-group textarea {
+            width: 100%;
+            padding: 10px 14px;
+            background: var(--bg-glass);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--radius-sm);
+            color: white;
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            transition: var(--transition);
+            outline: none;
+        }
+        .modal .form-group input:focus,
+        .modal .form-group select:focus,
+        .modal .form-group textarea:focus {
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+        .modal .form-group select option {
+            background: var(--bg-secondary);
+        }
+        .modal .form-group textarea {
+            min-height: 80px;
+            resize: vertical;
+        }
+
+        .modal .form-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        /* ============================================================
+           MARKET MANIPULATION PANEL
+           ============================================================ */
+        .market-panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--radius-md);
+            padding: 20px;
+            margin-bottom: 24px;
+        }
+        .market-panel .market-controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-top: 12px;
+        }
+        .market-panel .market-controls .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .market-panel .market-controls .control-group label {
+            font-size: 12px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+        .market-panel .market-controls .control-group input {
+            padding: 8px 12px;
+            background: var(--bg-glass);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--radius-sm);
+            color: white;
+            font-size: 14px;
+            outline: none;
+            transition: var(--transition);
+        }
+        .market-panel .market-controls .control-group input:focus {
+            border-color: var(--accent-primary);
+        }
+
+        .market-panel .market-controls .control-group .range-input {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .market-panel .market-controls .control-group .range-input input[type="range"] {
+            flex: 1;
+            padding: 0;
+            -webkit-appearance: none;
+            appearance: none;
+            height: 4px;
+            background: var(--border-glass);
+            border-radius: 10px;
+            outline: none;
+        }
+        .market-panel .market-controls .control-group .range-input input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--accent-primary);
+            cursor: pointer;
+        }
+
+        .market-panel .market-controls .control-group .range-value {
+            font-weight: 600;
+            min-width: 40px;
+        }
+
+        /* ============================================================
+           CHART CONTAINER
+           ============================================================ */
+        .chart-container {
+            background: var(--bg-card);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--radius-md);
+            padding: 20px;
+            margin-bottom: 24px;
+        }
+        .chart-container canvas {
+            max-height: 300px;
+        }
+
+        /* ============================================================
+           RESPONSIVE
+           ============================================================ */
+        @media (max-width: 1024px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+            .sidebar.open {
+                transform: translateX(0);
+            }
+            .main-content {
+                margin-left: 0;
+            }
+            .sidebar-toggle {
+                display: flex !important;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .stats-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+            .table-header {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .table-header .search-box input {
+                width: 100%;
+            }
+            .modal {
+                padding: 20px;
+            }
+            .market-panel .market-controls {
+                grid-template-columns: 1fr;
+            }
+            .topbar .page-title h1 {
+                font-size: 20px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            .topbar-actions .live-status span {
+                display: none;
+            }
+            .topbar-actions .notification-btn {
+                width: 36px;
+                height: 36px;
+            }
+        }
+
+        /* Mobile sidebar toggle button */
+        .sidebar-toggle {
+            display: none;
+            background: none;
+            border: none;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            padding: 4px 8px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ============================================================
+    SIDEBAR
+    ============================================================ -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <span class="logo-icon"><i class="fas fa-dice"></i></span>
+            PremierBet
+            <span style="font-size:10px;background:var(--warning);color:#1a1a2e;padding:2px 8px;border-radius:10px;font-weight:700;">ADMIN</span>
+        </div>
+
+        <div class="admin-info">
+            <div class="avatar">IK</div>
+            <div class="details">
+                <div class="name">Ian Karani</div>
+                <div class="role"><i class="fas fa-crown" style="color:var(--warning);"></i> Super Admin</div>
+            </div>
+        </div>
+
+        <ul class="sidebar-nav">
+            <li><a href="#" class="active" data-section="dashboard"><i class="fas fa-chart-pie"></i> Dashboard</a></li>
+            <li><a href="#" data-section="live"><i class="fas fa-bolt" style="color:var(--danger);"></i> Live Sports <span class="badge badge-live" style="font-size:8px;">12</span></a></li>
+            <li><a href="#" data-section="deposits"><i class="fas fa-arrow-down"></i> Deposit Requests <span class="badge badge-pending">8</span></a></li>
+            <li><a href="#" data-section="withdrawals"><i class="fas fa-arrow-up"></i> Withdrawals</a></li>
+            <li><a href="#" data-section="markets"><i class="fas fa-chart-line"></i> Market Manipulation</a></li>
+            <li><a href="#" data-section="trades"><i class="fas fa-exchange-alt"></i> Execute Trades</a></li>
+            <li><a href="#" data-section="users"><i class="fas fa-users"></i> Users</a></li>
+            <li><a href="#" data-section="events"><i class="fas fa-calendar-alt"></i> Events</a></li>
+            <li><a href="#" data-section="odds"><i class="fas fa-sliders-h"></i> Odds Management</a></li>
+            <li><a href="#" data-section="promotions"><i class="fas fa-gift"></i> Promotions</a></li>
+            <li><a href="#" data-section="reports"><i class="fas fa-file-alt"></i> Reports</a></li>
+            <li><a href="#" data-section="settings"><i class="fas fa-cog"></i> Settings</a></li>
+        </ul>
+
+        <div class="sidebar-divider"></div>
+
+        <ul class="sidebar-nav">
+            <li><a href="#" style="color:var(--danger);"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
+        </ul>
+    </aside>
+
+    <!-- ============================================================
+    MAIN CONTENT
+    ============================================================ -->
+    <main class="main-content" id="mainContent">
+
+        <!-- TOP BAR -->
+        <header class="topbar">
+            <div style="display:flex;align-items:center;gap:16px;">
+                <button class="sidebar-toggle" id="sidebarToggle" aria-label="Toggle sidebar">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <div class="page-title">
+                    <h1 id="pageTitle">Dashboard</h1>
+                    <p id="pageSubtitle">Welcome back, Ian! Here's what's happening today.</p>
+                </div>
+            </div>
+            <div class="topbar-actions">
+                <div class="live-status">
+                    <span class="dot"></span>
+                    <span>12 Live Events</span>
+                </div>
+                <button class="notification-btn">
+                    <i class="fas fa-bell"></i>
+                    <span class="dot"></span>
+                </button>
+                <button class="btn btn-primary btn-sm" onclick="openModal('marketModal')">
+                    <i class="fas fa-sliders-h"></i> Quick Adjust
+                </button>
+            </div>
+        </header>
+
+        <!-- ============================================================
+        SECTION: DASHBOARD (Default)
+        ============================================================ -->
+        <div id="section-dashboard" class="section-content">
+
+            <!-- Stats -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <span class="stat-icon"><i class="fas fa-dollar-sign"></i></span>
+                    <div class="stat-label">Total Revenue</div>
+                    <div class="stat-value">$2,847,390</div>
+                    <div class="stat-change positive"><i class="fas fa-arrow-up"></i> +12.5%</div>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-icon"><i class="fas fa-users"></i></span>
+                    <div class="stat-label">Active Users</div>
+                    <div class="stat-value">12,847</div>
+                    <div class="stat-change positive"><i class="fas fa-arrow-up"></i> +8.3%</div>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-icon"><i class="fas fa-ticket-alt"></i></span>
+                    <div class="stat-label">Bets Placed</div>
+                    <div class="stat-value">43,291</div>
+                    <div class="stat-change positive"><i class="fas fa-arrow-up"></i> +5.7%</div>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-icon"><i class="fas fa-coins"></i></span>
+                    <div class="stat-label">Pending Payouts</div>
+                    <div class="stat-value">$184,200</div>
+                    <div class="stat-change negative"><i class="fas fa-arrow-down"></i> -2.1%</div>
+                </div>
+            </div>
+
+            <!-- Chart -->
+            <div class="chart-container">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:8px;">
+                    <h3 style="font-size:16px;font-weight:600;">Revenue Overview</h3>
+                    <select style="background:var(--bg-glass);border:1px solid var(--border-glass);color:white;padding:6px 12px;border-radius:var(--radius-sm);font-size:12px;outline:none;">
+                        <option>Last 7 Days</option>
+                        <option>Last 30 Days</option>
+                        <option>Last 90 Days</option>
+                    </select>
+                </div>
+                <canvas id="revenueChart"></canvas>
+            </div>
+
+            <!-- Recent Bets -->
+            <div class="table-container">
+                <div class="table-header">
+                    <h3>Recent Bets</h3>
+                    <div class="search-box">
+                        <i class="fas fa-search"></i>
+                        <input type="text" placeholder="Search bets..." />
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>User</th>
+                                <th>Event</th>
+                                <th>Stake</th>
+                                <th>Odds</th>
+                                <th>Potential</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><div class="user-cell"><span class="avatar-sm">JD</span> John Doe</div></td>
+                                <td>Real Madrid vs Bayern</td>
+                                <td>$500</td>
+                                <td>2.10</td>
+                                <td>$1,050</td>
+                                <td><span class="badge badge-live">LIVE</span></td>
+                                <td><button class="btn btn-sm btn-success" onclick="openModal('tradeModal')">Cash Out</button></td>
+                            </tr>
+                            <tr>
+                                <td><div class="user-cell"><span class="avatar-sm">SM</span> Sarah Miller</div></td>
+                                <td>Arsenal vs Chelsea</td>
+                                <td>$200</td>
+                                <td>3.40</td>
+                                <td>$680</td>
+                                <td><span class="badge badge-pending">PENDING</span></td>
+                                <td><button class="btn btn-sm btn-primary">Settle</button></td>
+                            </tr>
+                            <tr>
+                                <td><div class="user-cell"><span class="avatar-sm">TW</span> Tom Wilson</div></td>
+                                <td>Lakers vs Celtics</td>
+                                <td>$150</td>
+                                <td>1.85</td>
+                                <td>$277.50</td>
+                                <td><span class="badge badge-success">WON</span></td>
+                                <td><button class="btn btn-sm btn-outline">View</button></td>
+                            </tr>
+                            <tr>
+                                <td><div class="user-cell"><span class="avatar-sm">AK</span> Anna Kim</div></td>
+                                <td>PSG vs Marseille</td>
+                                <td>$1,000</td>
+                                <td>1.95</td>
+                                <td>$1,950</td>
+                                <td><span class="badge badge-warning">CASHOUT</span></td>
+                                <td><button class="btn btn-sm btn-danger">Void</button></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================================
+        SECTION: DEPOSITS
+        ============================================================ -->
+        <div id="section-deposits" class="section-content" style="display:none;">
+            <div class="table-container">
+                <div class="table-header">
+                    <h3>Deposit Requests <span class="badge badge-pending">8 Pending</span></h3>
+                    <div>
+                        <button class="btn btn-sm btn-success" onclick="approveAllDeposits()">
+                            <i class="fas fa-check-double"></i> Approve All
+                        </button>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>User</th>
+                                <th>Amount</th>
+                                <th>Method</th>
+                                <th>Reference</th>
+                                <th>Date</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="depositsTable">
+                            <tr>
+                                <td><div class="user-cell"><span class="avatar-sm">MP</span> Michael Park</div></td>
+                                <td><span style="color:var(--success);font-weight:600;">$5,000</span></td>
+                                <td><i class="fab fa-bitcoin"></i> Bitcoin</td>
+                                <td><code style="background:var(--bg-glass);padding:2px 6px;border-radius:4px;font-size:11px;">tx_1a2b3c4d5e</code></td>
+                                <td>2 min ago</td>
+                                <td><span class="badge badge-pending">PENDING</span></td>
+                                <td>
+                                    <div class="actions-cell">
+                                        <button class="btn btn-sm btn-success" onclick="approveDeposit(this)"><i class="fas fa-check"></i></button>
+                                        <button class="btn btn-sm btn-danger" onclick="rejectDeposit(this)"><i class="fas fa-times"></i></button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><div class="user-cell"><span class="avatar-sm">LR</span> Lisa Rodriguez</div></td>
+                                <td><span style="color:var(--success);font-weight:600;">$2,500</span></td>
+                                <td><i class="fas fa-credit-card"></i> Visa</td>
+                                <td><code style="background:var(--bg-glass);padding:2px 6px;border-radius:4px;font-size:11px;">tx_9f8e7d6c5b</code></td>
+                                <td>15 min ago</td>
+                                <td><span class="badge badge-pending">PENDING</span></td>
+                                <td>
+                                    <div class="actions-cell">
+                                        <button class="btn btn-sm btn-success" onclick="approveDeposit(this)"><i class="fas fa-check"></i></button>
+                                        <button class="btn btn-sm btn-danger" onclick="rejectDeposit(this)"><i class="fas fa-times"></i></button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><div class="user-cell"><span class="avatar-sm">JW</span> James Wong</div></td>
+                                <td><span style="color:var(--success);font-weight:600;">$10,000</span></td>
+                                <td><i class="fas fa-university"></i> Bank Transfer</td>
+                                <td><code style="background:var(--bg-glass);padding:2px 6px;border-radius:4px;font-size:11px;">tx_4e5f6g7h8i</code></td>
+                                <td>1 hour ago</td>
+                                <td><span class="badge badge-pending">PENDING</span></td>
+                                <td>
+                                    <div class="actions-cell">
+                                        <button class="btn btn-sm btn-success" onclick="approveDeposit(this)"><i class="fas fa-check"></i></button>
+                                        <button class="btn btn-sm btn-danger" onclick="rejectDeposit(this)"><i class="fas fa-times"></i></button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Approved Deposits -->
+            <div class="table-container">
+                <div class="table-header">
+                    <h3>Recently Approved Deposits</h3>
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr><th>User</th><th>Amount</th><th>Method</th><th>Approved By</th><th>Date</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><div class="user-cell"><span class="avatar-sm">AK</span> Alex K.</div></td>
+                                <td><span style="color:var(--success);font-weight:600;">$3,200</span></td>
+                                <td><i class="fab fa-ethereum"></i> Ethereum</td>
+                                <td>Ian Karani</td>
+                                <td>10 min ago</td>
+                            </tr>
+                            <tr>
+                                <td><div class="user-cell"><span class="avatar-sm">SM</span> Sarah M.</div></td>
+                                <td><span style="color:var(--success);font-weight:600;">$1,500</span></td>
+                                <td><i class="fab fa-apple-pay"></i> Apple Pay</td>
+                                <td>Ian Karani</td>
+                                <td>25 min ago</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================================
+        SECTION: MARKET MANIPULATION
+        ============================================================ -->
+        <div id="section-markets" class="section-content" style="display:none;">
+            <div class="market-panel">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+                    <div>
+                        <h3 style="font-size:18px;font-weight:700;"><i class="fas fa-sliders-h" style="color:var(--warning);"></i> Market Manipulation Controls</h3>
+                        <p style="font-size:13px;color:var(--text-secondary);">Adjust odds, suspend markets, and control event parameters in real-time.</p>
+                    </div>
+                    <span class="badge badge-warning"><i class="fas fa-exclamation-triangle"></i> Admin Only</span>
+                </div>
+
+                <div class="market-controls">
+                    <div class="control-group">
+                        <label>Event</label>
+                        <select id="marketEvent">
+                            <option>Real Madrid vs Bayern Munich</option>
+                            <option>Arsenal vs Chelsea</option>
+                            <option>Lakers vs Celtics</option>
+                            <option>PSG vs Marseille</option>
+                        </select>
+                    </div>
+                    <div class="control-group">
+                        <label>Market</label>
+                        <select id="marketType">
+                            <option>Match Winner</option>
+                            <option>Over/Under 2.5</option>
+                            <option>Both Teams to Score</option>
+                            <option>Asian Handicap</option>
+                            <option>Correct Score</option>
+                        </select>
+                    </div>
+                    <div class="control-group">
+                        <label>Home Odds</label>
+                        <div class="range-input">
+                            <input type="range" id="homeOdds" min="1.01" max="10.00" step="0.01" value="2.10" oninput="document.getElementById('homeOddsVal').textContent = this.value" />
+                            <span class="range-value" id="homeOddsVal">2.10</span>
+                        </div>
+                    </div>
+                    <div class="control-group">
+                        <label>Draw Odds</label>
+                        <div class="range-input">
+                            <input type="range" id="drawOdds" min="1.01" max="10.00" step="0.01" value="3.60" oninput="document.getElementById('drawOddsVal').textContent = this.value" />
+                            <span class="range-value" id="drawOddsVal">3.60</span>
+                        </div>
+                    </div>
+                    <div class="control-group">
+                        <label>Away Odds</label>
+                        <div class="range-input">
+                            <input type="range" id="awayOdds" min="1.01" max="10.00" step="0.01" value="3.80" oninput="document.getElementById('awayOddsVal').textContent = this.value" />
+                            <span class="range-value" id="awayOddsVal">3.80</span>
+                        </div>
+                    </div>
+                    <div class="control-group">
+                        <label>Market Status</label>
+                        <select id="marketStatus">
+                            <option value="active" selected>Active</option>
+                            <option value="suspended">Suspended</option>
+                            <option value="settled">Settled</option>
+                            <option value="void">Void</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div style="display:flex;gap:12px;margin-top:16px;flex-wrap:wrap;">
+                    <button class="btn btn-primary" onclick="applyMarketChanges()">
+                        <i class="fas fa-save"></i> Apply Changes
+                    </button>
+                    <button class="btn btn-warning" onclick="suspendMarket()">
+                        <i class="fas fa-pause-circle"></i> Suspend Market
+                    </button>
+                    <button class="btn btn-danger" onclick="resetMarket()">
+                        <i class="fas fa-undo"></i> Reset to Default
+                    </button>
+                    <button class="btn btn-outline" onclick="openModal('oddsBulkModal')">
+                        <i class="fas fa-edit"></i> Bulk Edit
+                    </button>
+                </div>
+            </div>
+
+            <!-- Current Market Status -->
+            <div class="table-container">
+                <div class="table-header">
+                    <h3>All Active Markets</h3>
+                    <span style="font-size:13px;color:var(--text-muted);">12 markets live</span>
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Event</th>
+                                <th>Market</th>
+                                <th>Home</th>
+                                <th>Draw</th>
+                                <th>Away</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Real Madrid vs Bayern</td>
+                                <td>Match Winner</td>
+                                <td style="font-weight:600;color:var(--success);">2.10</td>
+                                <td style="font-weight:600;">3.60</td>
+                                <td style="font-weight:600;">3.80</td>
+                                <td><span class="badge badge-success">ACTIVE</span></td>
+                                <td><button class="btn btn-sm btn-outline" onclick="openModal('marketModal')">Edit</button></td>
+                            </tr>
+                            <tr>
+                                <td>Arsenal vs Chelsea</td>
+                                <td>Over/Under 2.5</td>
+                                <td style="font-weight:600;color:var(--success);">1.85</td>
+                                <td style="font-weight:600;">-</td>
+                                <td style="font-weight:600;">2.05</td>
+                                <td><span class="badge badge-success">ACTIVE</span></td>
+                                <td><button class="btn btn-sm btn-outline">Edit</button></td>
+                            </tr>
+                            <tr>
+                                <td>Lakers vs Celtics</td>
+                                <td>Match Winner</td>
+                                <td style="font-weight:600;color:var(--success);">1.95</td>
+                                <td style="font-weight:600;">1.75</td>
+                                <td style="font-weight:600;">2.20</td>
+                                <td><span class="badge badge-warning">SUSPENDED</span></td>
+                                <td><button class="btn btn-sm btn-success">Reactivate</button></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================================
+        SECTION: EXECUTE TRADES
+        ============================================================ -->
+        <div id="section-trades" class="section-content" style="display:none;">
+            <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));">
+                <div class="stat-card">
+                    <div class="stat-label">Total Trades Today</div>
+                    <div class="stat-value">347</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Pending Execution</div>
+                    <div class="stat-value" style="color:var(--warning);">23</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Trade Volume</div>
+                    <div class="stat-value">$182,450</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Success Rate</div>
+                    <div class="stat-value" style="color:var(--success);">94.7%</div>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <div class="table-header">
+                    <h3>Pending Trades to Execute</h3>
+                    <button class="btn btn-success btn-sm" onclick="executeAllTrades()">
+                        <i class="fas fa-play"></i> Execute All
+                    </button>
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>User</th>
+                                <th>Event</th>
+                                <th>Market</th>
+                                <th>Selection</th>
+                                <th>Stake</th>
+                                <th>Odds</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tradesTable">
+                            <tr>
+                                <td><div class="user-cell"><span class="avatar-sm">JD</span> John Doe</div></td>
+                                <td>Real Madrid vs Bayern</td>
+                                <td>Match Winner</td>
+                                <td><span style="color:var(--success);font-weight:600;">Home</span></td>
+                                <td>$500</td>
+                                <td>2.10</td>
+                                <td><button class="btn btn-sm btn-success" onclick="executeTrade(this)"><i class="fas fa-check"></i> Execute</button></td>
+                            </tr>
+                            <tr>
+                                <td><div class="user-cell"><span class="avatar-sm">SM</span> Sarah Miller</div></td>
+                                <td>Arsenal vs Chelsea</td>
+                                <td>Over/Under</td>
+                                <td><span style="color:var(--warning);font-weight:600;">Over 2.5</span></td>
+                                <td>$300</td>
+                                <td>1.85</td>
+                                <td><button class="btn btn-sm btn-success" onclick="executeTrade(this)"><i class="fas fa-check"></i> Execute</button></td>
+                            </tr>
+                            <tr>
+                                <td><div class="user-cell"><span class="avatar-sm">TW</span> Tom Wilson</div></td>
+                                <td>Lakers vs Celtics</td>
+                                <td>Match Winner</td>
+                                <td><span style="color:var(--danger);font-weight:600;">Away</span></td>
+                                <td>$750</td>
+                                <td>2.20</td>
+                                <td><button class="btn btn-sm btn-success" onclick="executeTrade(this)"><i class="fas fa-check"></i> Execute</button></td>
+                            </tr>
+                            <tr>
+                                <td><div class="user-cell"><span class="avatar-sm">AK</span> Anna Kim</div></td>
+                                <td>PSG vs Marseille</td>
+                                <td>Correct Score</td>
+                                <td><span style="font-weight:600;">2-1</span></td>
+                                <td>$200</td>
+                                <td>8.50</td>
+                                <td><button class="btn btn-sm btn-success" onclick="executeTrade(this)"><i class="fas fa-check"></i> Execute</button></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Trade Execution Form -->
+            <div class="market-panel">
+                <h3 style="font-size:16px;font-weight:600;margin-bottom:12px;">
+                    <i class="fas fa-plus-circle" style="color:var(--success);"></i> Manual Trade Execution
+                </h3>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;">
+                    <div class="control-group">
+                        <label>User</label>
+                        <input type="text" placeholder="Email or Username" />
+                    </div>
+                    <div class="control-group">
+                        <label>Event</label>
+                        <select>
+                            <option>Real Madrid vs Bayern</option>
+                            <option>Arsenal vs Chelsea</option>
+                            <option>Lakers vs Celtics</option>
+                        </select>
+                    </div>
+                    <div class="control-group">
+                        <label>Market</label>
+                        <select>
+                            <option>Match Winner</option>
+                            <option>Over/Under</option>
+                            <option>Correct Score</option>
+                        </select>
+                    </div>
+                    <div class="control-group">
+                        <label>Selection</label>
+                        <select>
+                            <option>Home</option>
+                            <option>Draw</option>
+                            <option>Away</option>
+                        </select>
+                    </div>
+                    <div class="control-group">
+                        <label>Stake ($)</label>
+                        <input type="number" placeholder="0.00" />
+                    </div>
+                    <div class="control-group">
+                        <label>Odds</label>
+                        <input type="number" step="0.01" placeholder="2.00" />
+                    </div>
+                </div>
+                <div style="margin-top:12px;">
+                    <button class="btn btn-success" onclick="executeManualTrade()">
+                        <i class="fas fa-play"></i> Execute Trade
+                    </button>
+                    <button class="btn btn-outline" style="margin-left:8px;">
+                        <i class="fas fa-sync-alt"></i> Simulate
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================================
+        SECTION: USERS
+        ============================================================ -->
+        <div id="section-users" class="section-content" style="display:none;">
+            <div class="table-container">
+                <div class="table-header">
+                    <h3>User Management</h3>
+                    <div class="search-box">
+                        <i class="fas fa-search"></i>
+                        <input type="text" placeholder="Search users..." />
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>User</th>
+                                <th>Email</th>
+                                <th>Balance</th>
+                                <th>Bets</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><div class="user-cell"><span class="avatar-sm">JD</span> John Doe</div></td>
+                                <td>john.doe@email.com</td>
+                                <td><span style="color:var(--success);font-weight:600;">$12,450</span></td>
+                                <td>143</td>
+                                <td><span class="badge badge-success">ACTIVE</span></td>
+                                <td><button class="btn btn-sm btn-outline">View</button></td>
+                            </tr>
+                            <tr>
+                                <td><div class="user-cell"><span class="avatar-sm">SM</span> Sarah Miller</div></td>
+                                <td>sarah.m@email.com</td>
+                                <td><span style="color:var(--success);font-weight:600;">$8,200</span></td>
+                                <td>89</td>
+                                <td><span class="badge badge-success">ACTIVE</span></td>
+                                <td><button class="btn btn-sm btn-outline">View</button></td>
+                            </tr>
+                            <tr>
+                                <td><div class="user-cell"><span class="avatar-sm">TW</span> Tom Wilson</div></td>
+                                <td>tom.w@email.com</td>
+                                <td><span style="color:var(--warning);font-weight:600;">$450</span></td>
+                                <td>23</td>
+                                <td><span class="badge badge-warning">SUSPENDED</span></td>
+                                <td><button class="btn btn-sm btn-success">Reactivate</button></td>
+                            </tr>
+                            <tr>
+                                <td><div class="user-cell"><span class="avatar-sm">IK</span> <span style="color:var(--warning);">Ian Karani</span></div></td>
+                                <td>iankarani29@gmail.com</td>
+                                <td><span style="color:var(--success);font-weight:600;">$0.00</span></td>
+                                <td>0</td>
+                                <td><span class="badge badge-vip">ADMIN</span></td>
+                                <td><button class="btn btn-sm btn-primary">Manage</button></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================================
+        SECTION: ODDS MANAGEMENT
+        ============================================================ -->
+        <div id="section-odds" class="section-content" style="display:none;">
+            <div class="market-panel">
+                <h3 style="font-size:16px;font-weight:600;margin-bottom:12px;">
+                    <i class="fas fa-sliders-h" style="color:var(--info);"></i> Odds Management
+                </h3>
+                <p style="font-size:13px;color:var(--text-secondary);margin-bottom:16px;">
+                    Monitor and adjust odds across all markets in real-time. Changes take effect immediately.
+                </p>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;">
+                    <div class="control-group">
+                        <label>Sport</label>
+                        <select>
+                            <option>Football</option>
+                            <option>Basketball</option>
+                            <option>Tennis</option>
+                        </select>
+                    </div>
+                    <div class="control-group">
+                        <label>League</label>
+                        <select>
+                            <option>Premier League</option>
+                            <option>La Liga</option>
+                            <option>NBA</option>
+                        </select>
+                    </div>
+                    <div class="control-group">
+                        <label>Odds Movement</label>
+                        <select>
+                            <option>All Markets</option>
+                            <option>High Volume</option>
+                            <option>Low Volume</option>
+                        </select>
+                    </div>
+                    <div style="display:flex;align-items:flex-end;">
+                        <button class="btn btn-primary"><i class="fas fa-search"></i> Filter</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <div class="table-header">
+                    <h3>Live Odds Board</h3>
+                    <span style="font-size:13px;color:var(--text-muted);"><i class="fas fa-sync-alt fa-spin"></i> Auto-updating</span>
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Event</th>
+                                <th>Market</th>
+                                <th>Selection</th>
+                                <th>Current Odds</th>
+                                <th>Movement</th>
+                                <th>Volume</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Real Madrid vs Bayern</td>
+                                <td>Match Winner</td>
+                                <td>Home</td>
+                                <td style="font-weight:600;font-size:16px;">2.10</td>
+                                <td><span style="color:var(--success);"><i class="fas fa-arrow-up"></i> +0.05</span></td>
+                                <td>$12,450</td>
+                                <td><button class="btn btn-sm btn-outline" onclick="openModal('oddsModal')">Adjust</button></td>
+                            </tr>
+                            <tr>
+                                <td>Real Madrid vs Bayern</td>
+                                <td>Match Winner</td>
+                                <td>Away</td>
+                                <td style="font-weight:600;font-size:16px;">3.80</td>
+                                <td><span style="color:var(--danger);"><i class="fas fa-arrow-down"></i> -0.10</span></td>
+                                <td>$8,200</td>
+                                <td><button class="btn btn-sm btn-outline">Adjust</button></td>
+                            </tr>
+                            <tr>
+                                <td>Arsenal vs Chelsea</td>
+                                <td>Over/Under 2.5</td>
+                                <td>Over</td>
+                                <td style="font-weight:600;font-size:16px;">1.85</td>
+                                <td><span style="color:var(--warning);"><i class="fas fa-minus"></i> 0.00</span></td>
+                                <td>$5,300</td>
+                                <td><button class="btn btn-sm btn-outline">Adjust</button></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- ============================================================
+    MODALS
+    ============================================================ -->
+
+    <!-- Trade Execution Modal -->
+    <div class="modal-overlay" id="tradeModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>Execute Trade</h2>
+                <button class="close-btn" onclick="closeModal('tradeModal')">&times;</button>
+            </div>
+            <div class="form-group">
+                <label>User</label>
+                <input type="text" value="John Doe" readonly style="opacity:0.7;" />
+            </div>
+            <div class="form-group">
+                <label>Event</label>
+                <input type="text" value="Real Madrid vs Bayern Munich" readonly style="opacity:0.7;" />
+            </div>
+            <div class="form-group">
+                <label>Market</label>
+                <select>
+                    <option>Match Winner</option>
+                    <option>Over/Under 2.5</option>
+                    <option>Both Teams to Score</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Selection</label>
+                <select>
+                    <option selected>Home - 2.10</option>
+                    <option>Draw - 3.60</option>
+                    <option>Away - 3.80</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Stake Amount ($)</label>
+                <input type="number" value="500.00" />
+            </div>
+            <div style="background:var(--bg-glass);padding:12px;border-radius:var(--radius-sm);margin:12px 0;">
+                <div style="display:flex;justify-content:space-between;font-size:14px;">
+                    <span>Potential Winnings</span>
+                    <span style="font-weight:700;color:var(--success);">$1,050.00</span>
+                </div>
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-success" onclick="closeModal('tradeModal')">
+                    <i class="fas fa-check"></i> Confirm Execution
+                </button>
+                <button class="btn btn-outline" onclick="closeModal('tradeModal')">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Market Adjustment Modal -->
+    <div class="modal-overlay" id="marketModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>Adjust Market</h2>
+                <button class="close-btn" onclick="closeModal('marketModal')">&times;</button>
+            </div>
+            <div class="form-group">
+                <label>Event</label>
+                <select>
+                    <option>Real Madrid vs Bayern Munich</option>
+                    <option>Arsenal vs Chelsea</option>
+                    <option>Lakers vs Celtics</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Market</label>
+                <select>
+                    <option>Match Winner</option>
+                    <option>Over/Under 2.5</option>
+                    <option>Both Teams to Score</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Home Odds</label>
+                <input type="number" step="0.01" value="2.10" />
+            </div>
+            <div class="form-group">
+                <label>Draw Odds</label>
+                <input type="number" step="0.01" value="3.60" />
+            </div>
+            <div class="form-group">
+                <label>Away Odds</label>
+                <input type="number" step="0.01" value="3.80" />
+            </div>
+            <div class="form-group">
+                <label>Market Status</label>
+                <select>
+                    <option>Active</option>
+                    <option>Suspended</option>
+                    <option>Settled</option>
+                    <option>Void</option>
+                </select>
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-primary" onclick="closeModal('marketModal')">
+                    <i class="fas fa-save"></i> Apply Changes
+                </button>
+                <button class="btn btn-outline" onclick="closeModal('marketModal')">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bulk Odds Edit Modal -->
+    <div class="modal-overlay" id="oddsBulkModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>Bulk Odds Adjustment</h2>
+                <button class="close-btn" onclick="closeModal('oddsBulkModal')">&times;</button>
+            </div>
+            <div class="form-group">
+                <label>Sport</label>
+                <select>
+                    <option>Football</option>
+                    <option>Basketball</option>
+                    <option>Tennis</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>League</label>
+                <select>
+                    <option>Premier League</option>
+                    <option>La Liga</option>
+                    <option>Champions League</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Adjustment Type</label>
+                <select>
+                    <option>Percentage Change</option>
+                    <option>Fixed Value</option>
+                    <option>Round to Nearest</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Adjustment Value</label>
+                <input type="number" step="0.01" placeholder="e.g., 5 for 5%" />
+            </div>
+            <div class="form-group">
+                <label>Apply To</label>
+                <select>
+                    <option>All Markets</option>
+                    <option>Match Winner Only</option>
+                    <option>Over/Under Only</option>
+                </select>
+            </div>
+            <div style="background:var(--bg-glass);padding:12px;border-radius:var(--radius-sm);margin:12px 0;font-size:13px;color:var(--text-secondary);">
+                <i class="fas fa-info-circle"></i> This will affect 24 markets across 8 events.
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-warning" onclick="closeModal('oddsBulkModal')">
+                    <i class="fas fa-edit"></i> Apply Bulk Edit
+                </button>
+                <button class="btn btn-outline" onclick="closeModal('oddsBulkModal')">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Odds Adjustment Modal -->
+    <div class="modal-overlay" id="oddsModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>Adjust Odds</h2>
+                <button class="close-btn" onclick="closeModal('oddsModal')">&times;</button>
+            </div>
+            <div class="form-group">
+                <label>Current Odds</label>
+                <input type="text" value="2.10" readonly style="opacity:0.7;" />
+            </div>
+            <div class="form-group">
+                <label>New Odds</label>
+                <input type="number" step="0.01" value="2.15" />
+            </div>
+            <div class="form-group">
+                <label>Reason for Change</label>
+                <textarea placeholder="e.g., Market movement, injury news, weather conditions..."></textarea>
+            </div>
+            <div style="display:flex;gap:12px;margin:12px 0;flex-wrap:wrap;">
+                <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text-secondary);">
+                    <input type="checkbox" checked /> Notify users
+                </label>
+                <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text-secondary);">
+                    <input type="checkbox" /> Suspend market
+                </label>
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-primary" onclick="closeModal('oddsModal')">
+                    <i class="fas fa-check"></i> Confirm
+                </button>
+                <button class="btn btn-outline" onclick="closeModal('oddsModal')">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+    SCRIPTS
+    ============================================================ -->
+    <script>
+        // ============================================================
+        // CHART INITIALIZATION
+        // ============================================================
+        document.addEventListener('DOMContentLoaded', function() {
+            const ctx = document.getElementById('revenueChart').getContext('2d');
+
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                    datasets: [{
+                        label: 'Revenue',
+                        data: [12500, 18400, 15200, 22100, 19300, 25600, 28900],
+                        borderColor: '#8b5cf6',
+                        backgroundColor: 'rgba(139, 92, 246, 0.1)',
+                        fill: true,
+                        tension: 0.4,
+                        pointBackgroundColor: '#8b5cf6',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2,
+                    }, {
+                        label: 'Bets Placed',
+                        data: [320, 410, 380, 520, 470, 610, 580],
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.05)',
+                        fill: true,
+                        tension: 0.4,
+                        pointBackgroundColor: '#10b981',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: '#94a3b8',
+                                font: { family: 'Inter', size: 12 },
+                                boxWidth: 12,
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: 'rgba(255,255,255,0.05)',
+                            },
+                            ticks: {
+                                color: '#64748b',
+                                font: { family: 'Inter', size: 11 },
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false,
+                            },
+                            ticks: {
+                                color: '#64748b',
+                                font: { family: 'Inter', size: 11 },
+                            }
+                        }
+                    }
+                }
+            });
+        });
+
+        // ============================================================
+        // SIDEBAR TOGGLE
+        // ============================================================
+        document.getElementById('sidebarToggle').addEventListener('click', function() {
+            document.getElementById('sidebar').classList.toggle('open');
+        });
+
+        // ============================================================
+        // SIDEBAR NAVIGATION
+        // ============================================================
+        document.querySelectorAll('.sidebar-nav a[data-section]').forEach(function(link) {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+
+                // Update active state
+                document.querySelectorAll('.sidebar-nav a').forEach(function(l) {
+                    l.classList.remove('active');
+                });
+                this.classList.add('active');
+
+                // Hide all sections
+                document.querySelectorAll('.section-content').forEach(function(s) {
+                    s.style.display = 'none';
+                });
+
+                // Show target section
+                const target = document.getElementById('section-' + this.dataset.section);
+                if (target) {
+                    target.style.display = 'block';
+                }
+
+                // Update page title
+                const titles = {
+                    dashboard: ['Dashboard', 'Welcome back, Ian! Here\'s what\'s happening today.'],
+                    live: ['Live Sports', 'Monitor all live events and real-time betting activity.'],
+                    deposits: ['Deposit Requests', 'Review and approve user deposit requests.'],
+                    withdrawals: ['Withdrawals', 'Process user withdrawal requests.'],
+                    markets: ['Market Manipulation', 'Control odds, suspend markets, and manage events.'],
+                    trades: ['Execute Trades', 'Review and execute pending trades.'],
+                    users: ['User Management', 'Manage all platform users and their accounts.'],
+                    events: ['Events', 'Create and manage sporting events.'],
+                    odds: ['Odds Management', 'Monitor and adjust odds across all markets.'],
+                    promotions: ['Promotions', 'Create and manage promotional campaigns.'],
+                    reports: ['Reports', 'Generate comprehensive platform reports.'],
+                    settings: ['Settings', 'Configure platform settings and preferences.'],
+                };
+
+                const info = titles[this.dataset.section] || ['Section', ''];
+                document.getElementById('pageTitle').textContent = info[0];
+                document.getElementById('pageSubtitle').textContent = info[1];
+
+                // Close sidebar on mobile
+                if (window.innerWidth <= 1024) {
+                    document.getElementById('sidebar').classList.remove('open');
+                }
+            });
+        });
+
+        // ============================================================
+        // MODAL FUNCTIONS
+        // ============================================================
+        function openModal(id) {
+            document.getElementById(id).classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('active');
+            document.body.style.overflow = '';
+        }
+
+        // Close modal on overlay click
+        document.querySelectorAll('.modal-overlay').forEach(function(overlay) {
+            overlay.addEventListener('click', function(e) {
+                if (e.target === this) {
+                    this.classList.remove('active');
+                    document.body.style.overflow = '';
+                }
+            });
+        });
+
+        // ============================================================
+        // DEPOSIT FUNCTIONS
+        // ============================================================
+        function approveDeposit(btn) {
+            const row = btn.closest('tr');
+            const statusCell = row.querySelector('td:nth-child(6)');
+            statusCell.innerHTML = '<span class="badge badge-success">APPROVED</span>';
+
+            // Disable buttons
+            row.querySelectorAll('.actions-cell button').forEach(function(b) {
+                b.disabled = true;
+                b.style.opacity = '0.5';
+            });
+
+            // Move to approved table (simulated)
+            addApprovedDeposit(row);
+            showNotification('Deposit approved successfully!', 'success');
+        }
+
+        function rejectDeposit(btn) {
+            const row = btn.closest('tr');
+            const statusCell = row.querySelector('td:nth-child(6)');
+            statusCell.innerHTML = '<span class="badge badge-danger">REJECTED</span>';
+
+            row.querySelectorAll('.actions-cell button').forEach(function(b) {
+                b.disabled = true;
+                b.style.opacity = '0.5';
+            });
+
+            showNotification('Deposit rejected.', 'error');
+        }
+
+        function approveAllDeposits() {
+            document.querySelectorAll('#depositsTable tr').forEach(function(row) {
+                const statusCell = row.querySelector('td:nth-child(6)');
+                if (statusCell && statusCell.textContent.includes('PENDING')) {
+                    statusCell.innerHTML = '<span class="badge badge-success">APPROVED</span>';
+                    row.querySelectorAll('.actions-cell button').forEach(function(b) {
+                        b.disabled = true;
+                        b.style.opacity = '0.5';
+                    });
+                }
+            });
+            showNotification('All deposits approved successfully!', 'success');
+        }
+
+        function addApprovedDeposit(row) {
+            // Simulated - in production this would add to the approved table
+            console.log('Deposit approved:', row);
+        }
+
+        // ============================================================
+        // TRADE FUNCTIONS
+        // ============================================================
+        function executeTrade(btn) {
+            const row = btn.closest('tr');
+            btn.textContent = '✓ Executed';
+            btn.className = 'btn btn-sm btn-success';
+            btn.disabled = true;
+            row.style.background = 'rgba(16, 185, 129, 0.05)';
+
+            showNotification('Trade executed successfully!', 'success');
+            updateTradeStats();
+        }
+
+        function executeAllTrades() {
+            document.querySelectorAll('#tradesTable tr').forEach(function(row) {
+                const btn = row.querySelector('button');
+                if (btn && !btn.disabled) {
+                    btn.textContent = '✓ Executed';
+                    btn.className = 'btn btn-sm btn-success';
+                    btn.disabled = true;
+                    row.style.background = 'rgba(16, 185, 129, 0.05)';
+                }
+            });
+            showNotification('All trades executed successfully!', 'success');
+            updateTradeStats();
+        }
+
+        function executeManualTrade() {
+            showNotification('Manual trade executed!', 'success');
+        }
+
+        function updateTradeStats() {
+            const pending = document.querySelectorAll('#tradesTable tr').length;
+            const statEl = document.querySelector('.stat-card .stat-value[style*="color:var(--warning)"]');
+            if (statEl) {
+                statEl.textContent = Math.max(0, pending - 1);
+            }
+        }
+
+        // ============================================================
+        // MARKET FUNCTIONS
+        // ============================================================
+        function applyMarketChanges() {
+            const homeOdds = document.getElementById('homeOdds').value;
+            const drawOdds = document.getElementById('drawOdds').value;
+            const awayOdds = document.getElementById('awayOdds').value;
+            const status = document.getElementById('marketStatus').value;
+
+            showNotification(
+                `Market updated: Home ${homeOdds}, Draw ${drawOdds}, Away ${awayOdds}, Status: ${status}`,
+                'success'
+            );
+        }
+
+        function suspendMarket() {
+            document.getElementById('marketStatus').value = 'suspended';
+            showNotification('Market suspended!', 'warning');
+        }
+
+        function resetMarket() {
+            document.getElementById('homeOdds').value = '2.10';
+            document.getElementById('homeOddsVal').textContent = '2.10';
+            document.getElementById('drawOdds').value = '3.60';
+            document.getElementById('drawOddsVal').textContent = '3.60';
+            document.getElementById('awayOdds').value = '3.80';
+            document.getElementById('awayOddsVal').textContent = '3.80';
+            document.getElementById('marketStatus').value = 'active';
+            showNotification('Market reset to default values.', 'info');
+        }
+
+        // ============================================================
+        // NOTIFICATION SYSTEM
+        // ============================================================
+        function showNotification(message, type) {
+            const colors = {
+                success: '#10b981',
+                error: '#ef4444',
+                warning: '#f59e0b',
+                info: '#3b82f6',
+            };
+
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                padding: 16px 24px;
+                background: var(--bg-secondary);
+                border: 1px solid ${colors[type] || '#8b5cf6'};
+                border-left: 4px solid ${colors[type] || '#8b5cf6'};
+                border-radius: var(--radius-md);
+                color: white;
+                font-family: 'Inter', sans-serif;
+                font-size: 14px;
+                font-weight: 500;
+                z-index: 9999;
+                box-shadow: var(--shadow-lg);
+                animation: slideUp 0.4s ease-out;
+                max-width: 400px;
+            `;
+            notification.innerHTML = `
+                <div style="display:flex;align-items:center;gap:12px;">
+                    <i class="fas fa-${type === 'success' ? 'check-circle' : type === 'error' ? 'times-circle' : type === 'warning' ? 'exclamation-triangle' : 'info-circle'}" 
+                       style="color:${colors[type] || '#8b5cf6'};font-size:20px;"></i>
+                    <span>${message}</span>
+                </div>
+            `;
+
+            document.body.appendChild(notification);
+
+            setTimeout(function() {
+                notification.style.opacity = '0';
+                notification.style.transition = 'opacity 0.4s';
+                setTimeout(function() {
+                    notification.remove();
+                }, 400);
+            }, 4000);
+        }
+
+        // ============================================================
+        // SOCKET.IO SIMULATION (Live Updates)
+        // ============================================================
+        // Simulate live updates
+        setInterval(function() {
+            // Update live event count randomly
+            const liveBadge = document.querySelector('.sidebar-nav .badge-live');
+            if (liveBadge) {
+                const current = parseInt(liveBadge.textContent) || 12;
+                const change = Math.floor(Math.random() * 3) - 1;
+                const newCount = Math.max(8, current + change);
+                liveBadge.textContent = newCount;
+            }
+
+            // Update live status in topbar
+            const liveStatusSpan = document.querySelector('.topbar-actions .live-status span:last-child');
+            if (liveStatusSpan) {
+                const count = document.querySelector('.sidebar-nav .badge-live');
+                if (count) {
+                    liveStatusSpan.textContent = count.textContent + ' Live Events';
+                }
+            }
+
+            // Random odds movement simulation
+            const oddCells = document.querySelectorAll('#section-odds .table-responsive tbody tr td:nth-child(4)');
+            if (oddCells.length > 0) {
+                const randomIndex = Math.floor(Math.random() * oddCells.length);
+                const cell = oddCells[randomIndex];
+                const current = parseFloat(cell.textContent);
+                if (!isNaN(current)) {
+                    const change = (Math.random() * 0.2 - 0.1);
+                    const newVal = (current + change).toFixed(2);
+                    cell.textContent = newVal;
+
+                    // Update movement column
+                    const row = cell.closest('tr');
+                    const movementCell = row.querySelector('td:nth-child(5)');
+                    if (movementCell) {
+                        const diff = (parseFloat(newVal) - current).toFixed(2);
+                        if (parseFloat(diff) > 0) {
+                            movementCell.innerHTML = `<span style="color:var(--success);"><i class="fas fa-arrow-up"></i> +${diff}</span>`;
+                        } else if (parseFloat(diff) < 0) {
+                            movementCell.innerHTML = `<span style="color:var(--danger);"><i class="fas fa-arrow-down"></i> ${diff}</span>`;
+                        } else {
+                            movementCell.innerHTML = `<span style="color:var(--warning);"><i class="fas fa-minus"></i> 0.00</span>`;
+                        }
+                    }
+                }
+            }
+        }, 5000);
+
+        // ============================================================
+        // KEYBOARD SHORTCUTS
+        // ============================================================
+        document.addEventListener('keydown', function(e) {
+            // Escape to close modals
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.modal-overlay.active').forEach(function(modal) {
+                    modal.classList.remove('active');
+                    document.body.style.overflow = '';
+                });
+            }
+
+            // Ctrl+1 to go to dashboard, Ctrl+2 to deposits, etc.
+            if (e.ctrlKey && e.key >= '1' && e.key <= '9') {
+                e.preventDefault();
+                const sections = ['dashboard', 'live', 'deposits', 'withdrawals', 'markets', 'trades', 'users', 'events',
+                    'odds'
+                ];
+                const index = parseInt(e.key) - 1;
+                if (sections[index]) {
+                    const link = document.querySelector(`.sidebar-nav a[data-section="${sections[index]}"]`);
+                    if (link) link.click();
+                }
+            }
+        });
+
+        // ============================================================
+        // CONSOLE WELCOME
+        // ============================================================
+        console.log('%c PremierBet Admin Panel ', 'background:#8b5cf6;color:white;font-size:20px;font-weight:bold;padding:10px 20px;border-radius:8px;');
+        console.log('%c Logged in as: iankarani29@gmail.com (Super Admin) ', 'color:#94a3b8;font-size:14px;');
+        console.log('%c 🔐 You have full administrative privileges.', 'color:#10b981;font-size:13px;');
+        console.log('%c ⚠️ All actions are logged for audit purposes.', 'color:#f59e0b;font-size:13px;');
+
+        console.log('%c Available Keyboard Shortcuts:', 'color:#8b5cf6;font-weight:bold;font-size:13px;');
+        console.log('  Ctrl+1 → Dashboard');
+        console.log('  Ctrl+2 → Live Sports');
+        console.log('  Ctrl+3 → Deposit Requests');
+        console.log('  Ctrl+5 → Market Manipulation');
+        console.log('  Ctrl+6 → Execute Trades');
+        console.log('  Ctrl+9 → Odds Management');
+        console.log('  ESC → Close any modal');
+
+        // Log initialization
+        console.log('✅ Admin panel initialized successfully');
+    </script>
+
+</body>
+</html>
